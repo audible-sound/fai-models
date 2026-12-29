@@ -32,6 +32,21 @@ def incident_profile(
     detected = event["detected"]
     severity = "Severe" if severity == "High" else severity
     level = obstruction.get("level")
+
+    if isinstance(level, str):
+        level = level.strip().title()
+
+    review_flags = list(review_flags)
+
+    if obstruction.get("geometry_review_required"):
+        review_flags.append("Verify estimated lane geometry")
+
+    if obstruction.get("limited_observation"):
+        review_flags.append("Insufficient vehicle observations")
+
+    if obstruction.get("low_demand_warning"):
+        review_flags.append("Insufficient traffic demand")
+
     priority, reason, flags = assess_priority(
         detected, severity, level, fire, smoke, overturn, review_flags
     )
@@ -43,11 +58,13 @@ def incident_profile(
     total = len(lanes) if isinstance(lanes, dict) else obstruction.get("total_lanes")
     rule = obstruction.get("rule")
     justification = obstruction.get("justification")
+    
     if isinstance(rule, str) and " " in rule and not justification:
         justification, rule = rule, None
+
     traffic = {
         **obstruction,
-        "level": obstruction.get("level"),
+        "level": level,
         "blocked_lanes": obstruction.get("blocked_lanes"),
         "total_lanes": total,
         "lanes": lanes,
